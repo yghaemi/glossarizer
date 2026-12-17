@@ -3521,12 +3521,41 @@
   }
 
   // src/features/glossarize/cleanup.ts
+  var LEGACY_TERM_SELECTOR = ".glossarizer_replaced";
+  function unwrapToText(el) {
+    var _a, _b;
+    const parent = el.parentNode;
+    if (!parent) return null;
+    (_a = el._tippy) == null ? void 0 : _a.destroy();
+    parent.replaceChild(document.createTextNode((_b = el.textContent) != null ? _b : ""), el);
+    return parent;
+  }
+  function unwrapLegacyTerms(root) {
+    const touched = /* @__PURE__ */ new Set();
+    let scanRoot = root;
+    if (root instanceof Element && root.matches(LEGACY_TERM_SELECTOR)) {
+      const parent = unwrapToText(root);
+      if (parent) {
+        touched.add(parent);
+        scanRoot = parent;
+      }
+    }
+    if (scanRoot instanceof Element || scanRoot instanceof Document) {
+      scanRoot.querySelectorAll(LEGACY_TERM_SELECTOR).forEach((el) => {
+        const parent = unwrapToText(el);
+        if (parent) touched.add(parent);
+      });
+    }
+    touched.forEach((node) => node.normalize());
+    return scanRoot;
+  }
   function cleanupGlossaryTerms() {
     document.querySelectorAll(".glossary-term").forEach((el) => {
       var _a, _b, _c;
       (_a = el._tippy) == null ? void 0 : _a.destroy();
       (_c = el.parentNode) == null ? void 0 : _c.replaceChild(document.createTextNode((_b = el.textContent) != null ? _b : ""), el);
     });
+    unwrapLegacyTerms(document);
   }
 
   // src/features/glossarize/body.ts
@@ -3538,6 +3567,7 @@
   function glossarizeBody(termMap, root = defaultContentRoot()) {
     const terms = Object.keys(termMap);
     if (!terms.length) return;
+    root = unwrapLegacyTerms(root);
     const pattern = terms.sort((a, b) => b.length - a.length).map(escapeRegex).join("|");
     const regex = new RegExp(`(?<![\\w])(${pattern})(?![\\w])`, "gi");
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {

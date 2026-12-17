@@ -1,6 +1,7 @@
 import { escapeRegex, getLatexRanges, inLatexRange } from "../../utils/latex";
 import { termAnchorId } from "../../utils/anchor";
 import type { GlossaryItem } from "../../types";
+import { unwrapLegacyTerms } from "./cleanup";
 
 const SKIP_TAGS = new Set(["SCRIPT", "STYLE", "TEXTAREA", "INPUT", "NOSCRIPT", "CODE", "PRE"]);
 
@@ -17,6 +18,10 @@ export function glossarizeBody(
 ): void {
   const terms = Object.keys(termMap);
   if (!terms.length) return;
+
+  // Strip any wrappers the legacy Glossarizer already added, so its terms
+  // become plain text again and get our buttons instead.
+  root = unwrapLegacyTerms(root);
 
   // Sort longest first so multi-word terms match before substrings
   const pattern = terms
